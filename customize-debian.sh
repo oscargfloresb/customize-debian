@@ -19,7 +19,7 @@ apt update
 echo "=== Configurando sincronización horaria NTP ==="
 
 timedatectl set-timezone America/Lima
-apt install -y systemd-timesyncd util-linux-extra
+apt install --no-install-recommends -y systemd-timesyncd util-linux-extra
 
 mkdir -p /etc/systemd/timesyncd.conf.d
 cat > /etc/systemd/timesyncd.conf.d/90-customize-debian.conf <<'EOF'
@@ -63,7 +63,7 @@ echo "=== Configuración horaria finalizada ==="
 TARGET_USER="oky"
 TARGET_HOME="/home/${TARGET_USER}"
 
-apt update && apt upgrade -y && apt install -y \
+apt update && apt upgrade -y && apt install --no-install-recommends -y \
 linux-headers-$(uname -r) \
 firmware-linux \
 sudo \
@@ -71,8 +71,12 @@ mesa-utils \
 net-tools \
 dnsutils \
 traceroute \
+network-manager \
 whois \
 tcpdump \
+ntfs-3g \
+exfatprogs \
+dosfstools \
 libsecret-tools \
 dconf-cli \
 openjdk-21-jdk \
@@ -83,6 +87,7 @@ python3-tk \
 gir1.2-gsound-1.0 \
 gstreamer1.0-opencv \
 build-essential \
+dkms \
 android-sdk-platform-tools \
 zsh \
 zsh-syntax-highlighting \
@@ -95,6 +100,9 @@ jq \
 unzip \
 desktop-file-utils \
 gdm3 \
+gnome-shell \
+gnome-session \
+gnome-software \
 gnome-text-editor \
 gnome-console \
 gnome-calculator \
@@ -141,7 +149,7 @@ echo "deb [signed-by=/etc/apt/keyrings/onlyoffice.gpg] \
 https://download.onlyoffice.com/repo/debian squeeze main" \
 > /etc/apt/sources.list.d/onlyoffice.list
 
-apt update && apt install -y \
+apt update && apt install --no-install-recommends -y \
 google-chrome-stable \
 onlyoffice-desktopeditors \
 code \
@@ -151,7 +159,6 @@ anydesk
 urls=(
 "https://zoom.us/client/latest/zoom_amd64.deb"
 "https://github.com/Friends-of-Apache-NetBeans/netbeans-installers/releases/download/nb29-sans/apache-netbeans_29-1_all.deb"
-"https://archive.org/download/cisco-packet-tracer-901-mac-os-64bit/CiscoPacketTracer_901_Ubuntu_64bit.deb"
 "https://raw.githubusercontent.com/oscargfloresb/customize-debian/refs/heads/main/pitivi_2023.03-2%2Bgtksink_amd64.deb"
 "https://raw.githubusercontent.com/oscargfloresb/customize-debian/refs/heads/main/hercules_4.9.1-1_amd64.deb"
 "https://raw.githubusercontent.com/oscargfloresb/customize-debian/refs/heads/main/pw3270_5.5.0_amd64.deb"
@@ -215,7 +222,7 @@ for url in "${urls[@]}"; do
     echo "Instalando: ${file}"
 
     if ! DEBIAN_FRONTEND=noninteractive \
-        apt install -y "$archivo_instalacion"; then
+        apt install --no-install-recommends -y "$archivo_instalacion"; then
 
         echo "ERROR: Falló la instalación de ${file}"
         continue
@@ -223,36 +230,6 @@ for url in "${urls[@]}"; do
 
     echo "Instalación finalizada: ${file}"
 
-    if [[ "${file}" == CiscoPacketTracer_*_Ubuntu_64bit.deb ]]; then
-        echo "=== Aceptando EULA de Cisco Packet Tracer ==="
-
-        mkdir -p "${TARGET_HOME}/.local/.packettracer"
-
-        cat > "${TARGET_HOME}/.local/.packettracer/eula-Cisco_Packet_Tracer_9.0.1" <<'EOF'
-Cisco Packet Tracer Software License Agreement
- 
-DOWNLOADING, INSTALLING, OR USING THE CISCO PACKET TRACER SOFTWARE CONSTITUTES ACCEPTANCE OF THE CISCO END USER LICENSE AGREEMENT ("EULA" https://www.cisco.com/c/en/us/about/legal/cloud-and-software/end_user_license_agreement.html) AND THE SUPPLEMENTAL END USER LICENSE AGREEMENT FOR CISCO PACKET TRACER ("SEULA" https://www.cisco.com/c/dam/en_us/about/doing_business/legal/seula/cisco-packet-tracer-software.pdf). IF YOU DO NOT AGREE TO ALL OF THE TERMS OF THE EULA AND SEULA, THEN CISCO SYSTEMS, INC. ("CISCO") IS UNWILLING TO LICENSE THE SOFTWARE TO YOU AND YOU ARE NOT AUTHORIZED TO DOWNLOAD, INSTALL OR USE THE SOFTWARE.
-
-EOF
-
-        chown -R "${TARGET_USER}:${TARGET_USER}" "${TARGET_HOME}/.local/.packettracer"
-
-        echo "EULA aceptado."
-
-        echo "=== Eliminando launcher PTSA ==="
-
-        rm -f /usr/share/applications/CiscoPacketTracerPtsa-*.desktop
-
-        rm -f "${TARGET_HOME}/.local/share/applications/"CiscoPacketTracerPtsa-*.desktop
-
-        update-desktop-database /usr/share/applications 2>/dev/null || true
-
-        if [[ -d "${TARGET_HOME}/.local/share/applications" ]]; then
-            update-desktop-database "${TARGET_HOME}/.local/share/applications" 2>/dev/null || true
-        fi
-
-        echo "=== Packet Tracer configurado ==="
-    fi
 
     if [[ "$descargado" == true ]]; then
         echo "Eliminando archivo descargado: ${ruta_tmp}"
@@ -263,7 +240,7 @@ done
 
 echo "=== Configurando capacidades de red para Hercules ==="
 
-apt install -y libcap2-bin
+apt install --no-install-recommends -y libcap2-bin
 
 setcap cap_net_admin+ep /usr/bin/hercules
 setcap cap_net_admin+ep /usr/bin/hercifc
@@ -323,7 +300,7 @@ github_install_latest_deb() {
         wget -q --show-progress -O "$file" "$url"
 
         DEBIAN_FRONTEND=noninteractive dpkg -i "$file" || \
-        DEBIAN_FRONTEND=noninteractive apt install -fy
+        DEBIAN_FRONTEND=noninteractive apt install --no-install-recommends -fy
 
         rm -f "$file"
     done
@@ -468,7 +445,7 @@ EOF
 echo "=== Instalando/comprobando Waydroid ==="
 if ! dpkg-query -W -f='${Status}' waydroid 2>/dev/null | grep -qx 'install ok installed'; then
     apt update || exit 1
-    apt install -t trixie-backports -y waydroid || exit 1
+    apt install --no-install-recommends -t trixie-backports -y waydroid || exit 1
 fi
 waydroid --version || exit 1
 
@@ -581,6 +558,6 @@ echo "=== Configurando KVM Intel para evitar conflictos con VirtualBox ==="
 echo "blacklist kvm_intel" | sudo tee /etc/modprobe.d/kvm-intel-blacklist.conf
 
 apt update
-apt install --no-install-recommends -y obs-studio
+apt install --no-install-recommends --no-install-recommends -y obs-studio
 
 echo "=== Personalización de Debian finalizada ==="
